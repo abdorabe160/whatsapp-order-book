@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#075e54">
+<meta name="description" content="دفتر طلبات واتساب للمحلات العربية — نظّم طلبات الدفع عند الاستلام وأكّدها قبل الشحن">
+<title>دفتر طلبات واتساب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== واجهة صاحب المحل ===== -->
+<div id="shopView">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🧾</span>
+      <div>
+        <h1 id="shopNameTitle">دفتر طلبات واتساب</h1>
+        <p class="subtitle">طلباتك كلها في مكان واحد، من غير ما تضيع في المحادثات</p>
+      </div>
+    </div>
+    <button id="settingsBtn" class="icon-btn" title="إعدادات المحل" aria-label="إعدادات المحل">⚙️</button>
+  </header>
+
+  <section class="stats" aria-label="إجماليات اليوم">
+    <div class="stat"><span class="stat-num" id="statTodayOrders">0</span><span class="stat-label">طلبات النهاردة</span></div>
+    <div class="stat"><span class="stat-num" id="statToCollect">0</span><span class="stat-label">تحصيل عند الاستلام (ج.م)</span></div>
+    <div class="stat"><span class="stat-num" id="statDelivered">0</span><span class="stat-label">اتسلّم النهاردة (ج.م)</span></div>
+    <div class="stat"><span class="stat-num warn" id="statReturned">0</span><span class="stat-label">مرتجعات النهاردة</span></div>
+  </section>
+
+  <div class="actions-row">
+    <button id="newOrderBtn" class="btn primary big">＋ طلب جديد</button>
+    <button id="shareFormBtn" class="btn outline">🔗 رابط نموذج الطلب للعميل</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="ابحث بالاسم أو رقم الموبايل أو العنوان…" aria-label="بحث">
+    <select id="dateFilter" aria-label="فلترة بالتاريخ">
+      <option value="all">كل الطلبات</option>
+      <option value="today">النهاردة بس</option>
+      <option value="week">آخر ٧ أيام</option>
+    </select>
+  </div>
+
+  <nav class="chips" id="statusChips" aria-label="فلترة بالحالة">
+    <button data-status="all" class="chip active">الكل</button>
+    <button data-status="new" class="chip">🆕 جديد</button>
+    <button data-status="confirmed" class="chip">✅ مؤكد</button>
+    <button data-status="shipped" class="chip">🚚 اتشحن</button>
+    <button data-status="delivered" class="chip">📦 اتسلّم</button>
+    <button data-status="returned" class="chip">↩️ مرتجع</button>
+  </nav>
+
+  <main id="ordersList" aria-live="polite"></main>
+  <div id="emptyState" class="empty" hidden>
+    <p class="empty-icon">📭</p>
+    <p>مفيش طلبات هنا لسه.</p>
+    <p class="muted">ضيف أول طلب يدوي، أو ابعت رابط نموذج الطلب لعملائك، أو جرّب البيانات التجريبية من الإعدادات.</p>
+  </div>
+
+  <footer class="footer-actions">
+    <button id="exportBtn" class="btn outline">⬇️ تصدير CSV</button>
+    <button id="demoBtn" class="btn ghost">بيانات تجريبية</button>
+  </footer>
+  <p class="privacy-note">بياناتك محفوظة على جهازك بس (localStorage) ومش بتتبعت لأي سيرفر.</p>
+</div>
+
+<!-- ===== نموذج طلب العميل ===== -->
+<div id="customerView" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🛍️</span>
+      <div>
+        <h1 id="customerShopName">اطلب دلوقتي</h1>
+        <p class="subtitle">املأ بياناتك وهنأكد الطلب معاك واتساب قبل الشحن. الدفع عند الاستلام.</p>
+      </div>
+    </div>
+  </header>
+  <form id="customerForm" class="card form-card" novalidate>
+    <label>الاسم بالكامل *
+      <input name="name" required autocomplete="name" placeholder="مثال: أحمد محمد">
+    </label>
+    <label>رقم الموبايل (واتساب) *
+      <input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+    </label>
+    <label>العنوان بالتفصيل *
+      <textarea name="address" required rows="2" placeholder="المحافظة، المدينة/الحي، الشارع، رقم العمارة والشقة"></textarea>
+    </label>
+    <label>علامة مميزة قريبة
+      <input name="landmark" placeholder="مثال: جنب مسجد النور / أمام صيدلية الشفا">
+    </label>
+    <label>عايز تطلب إيه؟ *
+      <textarea name="items" required rows="3" placeholder="اكتب المنتجات والمقاسات والألوان والكميات"></textarea>
+    </label>
+    <label>ملاحظات
+      <textarea name="notes" rows="2" placeholder="أي حاجة تحب نعرفها؟"></textarea>
+    </label>
+    <p class="form-error" id="customerError" hidden></p>
+    <button type="submit" class="btn primary big full">إرسال الطلب واتساب ✅</button>
+    <p class="muted center">هيتفتح واتساب برسالة جاهزة فيها طلبك، دوس إرسال بس.</p>
+  </form>
+  <div id="customerDone" class="card center" hidden>
+    <p class="empty-icon">🎉</p>
+    <h2>طلبك اتجهز!</h2>
+    <p>لو واتساب ما فتحش لوحده، دوس الزر ده:</p>
+    <a id="customerWaLink" class="btn primary big" target="_blank" rel="noopener">فتح واتساب وإرسال الطلب</a>
+  </div>
+</div>
+
+<!-- ===== نموذج إضافة/تعديل طلب ===== -->
+<div id="orderModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="orderModalTitle">طلب جديد</h2>
+      <button class="icon-btn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <form id="orderForm" novalidate>
+      <input type="hidden" name="id">
+      <div class="grid2">
+        <label>اسم العميل *
+          <input name="name" required placeholder="أحمد محمد">
+        </label>
+        <label>رقم الموبايل *
+          <input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx">
+        </label>
+      </div>
+      <label>العنوان *
+        <textarea name="address" required rows="2" placeholder="المحافظة، الحي، الشارع، العمارة والشقة"></textarea>
+      </label>
+      <label>علامة مميزة
+        <input name="landmark" placeholder="جنب… / أمام…">
+      </label>
+      <label>المنتجات *
+        <textarea name="items" required rows="3" placeholder="كل منتج في سطر: الاسم — المقاس/اللون — الكمية"></textarea>
+      </label>
+      <div class="grid3">
+        <label>قيمة المنتجات (ج.م) *
+          <input name="subtotal" required type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+        </label>
+        <label>الشحن (ج.م)
+          <input name="delivery" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+        </label>
+        <label>التحصيل عند الاستلام
+          <input name="cod" type="number" readonly tabindex="-1">
+        </label>
+      </div>
+      <div class="grid2">
+        <label>الحالة
+          <select name="status">
+            <option value="new">🆕 جديد</option>
+            <option value="confirmed">✅ مؤكد</option>
+            <option value="shipped">🚚 اتشحن</option>
+            <option value="delivered">📦 اتسلّم</option>
+            <option value="returned">↩️ مرتجع</option>
+          </select>
+        </label>
+        <label>ملاحظات
+          <input name="notes" placeholder="مثال: يتصل قبل الوصول">
+        </label>
+      </div>
+      <p class="form-error" id="orderError" hidden></p>
+      <button type="submit" class="btn primary big full">حفظ الطلب</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== الإعدادات ===== -->
+<div id="settingsModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="settingsTitle">إعدادات المحل</h2>
+      <button class="icon-btn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <form id="settingsForm">
+      <label>اسم المحل
+        <input name="shopName" placeholder="مثال: ستايل هاوس للملابس">
+      </label>
+      <label>رقم واتساب المحل (لاستقبال طلبات النموذج)
+        <input name="shopPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <button type="submit" class="btn primary full">حفظ الإعدادات</button>
+    </form>
+    <hr>
+    <div class="settings-actions">
+      <button id="demoToggleBtn" class="btn outline full">تحميل / حذف البيانات التجريبية</button>
+      <button id="clearAllBtn" class="btn danger full">حذف كل الطلبات</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
